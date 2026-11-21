@@ -131,7 +131,11 @@ const tripsService = {
       });
       
       // get votes summary for itinerary items (all votes)
-      const itineraryVotesSummary = await tripsRepo.getItineraryVotesSummaryByTripId(tripId);
+      const itineraryVotes = await tripsRepo.getItineraryVotesSummaryByTripId(tripId);
+      const itineraryVotesSummary = {};
+      for (const vote of itineraryVotes) {
+        itineraryVotesSummary[vote.placeid] = (itineraryVotesSummary[vote.placeid] || 0) + 1;
+      }
       
       // get member votes summary for itinerary items
       // first get member list to get all member user IDs
@@ -143,13 +147,17 @@ const tripsService = {
       ].filter(Boolean))];
 
       if (memberUserIds.length > 0) {
-        itineraryMemberVotes = await tripsRepo.getItineraryVotesByMembersByTripId(tripId, memberUserIds);
+        const memberVotes = await tripsRepo.getItineraryVotesByMembersByTripId(tripId, memberUserIds);
+        for (const vote of memberVotes) {
+          itineraryMemberVotes[vote.placeid] = (itineraryMemberVotes[vote.placeid] || 0) + 1;
+        }
       }
       
       // get user votes for itinerary items if user is provided
       let userItineraryVotes = new Set();
       if (userid) {
-        userItineraryVotes = await tripsRepo.getUserItineraryVotesByTripIdAndUserId(tripId, userid);
+        const userVotes = await tripsRepo.getUserItineraryVotesByTripIdAndUserId(tripId, userid);
+        userItineraryVotes = new Set(userVotes.map(vote => vote.placeid));
       }
       
       // add voting information to each itinerary item
@@ -192,7 +200,7 @@ const tripsService = {
     }
     
     //get votes summary
-    let votesSummary = [{ total: 0 }];
+    let votesSummary = [];
     let userVote = { value: false };
     if (needsVotes) {
       if (needsStatics) {
@@ -237,7 +245,7 @@ const tripsService = {
     if (needsStatics) {
       returnData.statics = {
         Votes: {
-          Total: votesSummary[0].total
+          Total: votesSummary.length
         }
       };
     }

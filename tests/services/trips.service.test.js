@@ -140,7 +140,35 @@ describe('trips.service', () => {
     expect(result.gallery).toBeUndefined();
   });
 
-  test('getTripById returns enriched itinerary with votes and userVoted flag', async () => {
+  test.each([
+    [[], 0],
+    [[{ value: true }, { value: true }], 2]
+  ])('getTripById counts trip vote rows', async (votes, total) => {
+    repoMethods.getTripByIdRaw.mockResolvedValue({ id: 20 });
+    repoMethods.getVotesSummaryByTripId.mockResolvedValue(votes);
+
+    const result = await tripsService.getTripById(20, null, ['statics']);
+
+    expect(repoMethods.getVotesSummaryByTripId).toHaveBeenCalledWith(20);
+    expect(result.statics).toEqual({ Votes: { Total: total } });
+  });
+
+  test('getNewsTrips includes trips without votes', async () => {
+    repoMethods.getNewsTrips.mockResolvedValue([{ id: 20 }, { id: 21 }]);
+    repoMethods.getTripByIdRaw.mockImplementation(async id => ({ id }));
+    repoMethods.getVotesSummaryByTripId.mockImplementation(async id =>
+      id === 20 ? [{ value: true }] : []
+    );
+
+    const result = await tripsService.getNewsTrips(2, null, ['statics']);
+
+    expect(result.map(trip => [trip.id, trip.statics.Votes.Total])).toEqual([[20, 1], [21, 0]]);
+  });
+
+  test.each([
+    [11, true],
+    [null, false]
+  ])('getTripById returns itinerary votes for user %s', async (userId, hasVoted) => {
     repoMethods.getTripByIdRaw.mockResolvedValue({
       id: 20,
       name: 'CR Tour',
@@ -154,32 +182,51 @@ describe('trips.service', () => {
     });
 
     repoMethods.getItineraryByTripId.mockResolvedValue([
-      { placeid: 101, initialdate: '2026-02-02', finaldate: '2026-02-03', orden: 1 }
+      { placeid: 101, initialdate: '2026-02-02', finaldate: '2026-02-03', orden: 1 },
+      { placeid: 102, initialdate: '2026-02-04', finaldate: '2026-02-05', orden: 2 }
     ]);
 
     mockSearchPlacesByIDs.mockResolvedValue([
-      { id: 101, name: 'Arenal', countryid: 1, stateid: 2, cityid: 3 }
+      { id: 101, name: 'Arenal', countryid: 1, stateid: 2, cityid: 3 },
+      { id: 102, name: 'Monteverde', countryid: 1, stateid: 2, cityid: 4 }
     ]);
 
     mockGetUbicationNamesByIDs.mockResolvedValue({ countries: [], states: [], cities: [] });
 
     mockMapPlacesWithUbicationNames.mockReturnValue([
-      { id: 101, name: 'Arenal', countryid: 1, stateid: 2, cityid: 3, Country: null, State: null, City: null }
+      { id: 101, name: 'Arenal', countryid: 1, stateid: 2, cityid: 3, Country: null, State: null, City: null },
+      { id: 102, name: 'Monteverde', countryid: 1, stateid: 2, cityid: 4, Country: null, State: null, City: null }
     ]);
 
-    repoMethods.getItineraryVotesSummaryByTripId.mockResolvedValue({ 101: 5 });
+    repoMethods.getItineraryVotesSummaryByTripId.mockResolvedValue([
+      { placeid: 101, tripid: 20, value: true },
+      { placeid: 101, tripid: 20, value: true },
+      { placeid: 101, tripid: 20, value: true }
+    ]);
 
     repoMethods.getMembersListByTripId.mockResolvedValue([{ userid: 11 }, { userid: 12 }]);
 
-    repoMethods.getItineraryVotesByMembersByTripId.mockResolvedValue({ 101: 2 });
+    repoMethods.getItineraryVotesByMembersByTripId.mockResolvedValue([
+      { placeid: 101, tripid: 20, userid: 11, value: true },
+      { placeid: 101, tripid: 20, userid: 12, value: true }
+    ]);
 
-    repoMethods.getUserItineraryVotesByTripIdAndUserId.mockResolvedValue(new Set([101]));
+    repoMethods.getUserItineraryVotesByTripIdAndUserId.mockResolvedValue([
+      { placeid: 101, tripid: 20, value: true }
+    ]);
 
-    const result = await tripsService.getTripById(20, 11, ['itinerary']);
+    const result = await tripsService.getTripById(20, userId, ['itinerary']);
 
-    expect(result.itinerary.length).toBe(1);
-    expect(result.itinerary[0].votes).toEqual({ general: 5, members: 2, total_votes: 7 });
-    expect(result.itinerary[0].userVoted).toBe(true);
+    expect(result.itinerary.length).toBe(2);
+    expect(result.itinerary[0].votes).toEqual({ general: 3, members: 2, total_votes: 5 });
+    expect(result.itinerary[0].userVoted).toBe(hasVoted);
+    expect(result.itinerary[1].votes).toEqual({ general: 0, members: 0, total_votes: 0 });
+    expect(result.itinerary[1].userVoted).toBe(false);
+    if (userId) {
+      expect(repoMethods.getUserItineraryVotesByTripIdAndUserId).toHaveBeenCalledWith(20, userId);
+    } else {
+      expect(repoMethods.getUserItineraryVotesByTripIdAndUserId).not.toHaveBeenCalled();
+    }
     expect(result.owner).toBeUndefined();
   });
 
