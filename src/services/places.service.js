@@ -4,6 +4,7 @@ import { mapPlacesWithUbicationNames } from '../mappers/ubication.mapper.js';
 import exceptions from '../middleware/exceptions.middleware.js';
 import ubicationService from './ubication.service.js';
 import { clientPlaces, cataloguesClient, votesClient } from '../config/supabase.js'; // adjust to your actual supabase client export
+import { withCommentAuthorTags } from './comment-authors.js';
 
 const placesRepo = new PlacesRepository(
   { 
@@ -77,6 +78,22 @@ const placesService = {
     const place = await this._enrichPlaceWithFullDetails(id, userid);
     if (!place) throw exceptions.notFound("Place not found");
     return place;
+  },
+
+  async getCommentsByPlaceId(placeId) {
+    await ensurePlaceExists(placeId);
+    return await withCommentAuthorTags(await placesRepo.getCommentsByPlaceId(placeId));
+  },
+
+  async saveComment(placeId, commentData) {
+    await ensurePlaceExists(placeId);
+    if (commentData.answerd_to) {
+      const parent = await placesRepo.getCommentById(commentData.answerd_to);
+      if (!parent || Number(parent.place_id) !== Number(placeId)) {
+        throw exceptions.notFound('Previous comment not found in this place');
+      }
+    }
+    return await placesRepo.saveComment(placeId, commentData);
   },
 
   async searchPlacesByIDs(ids, fields = 'id,name,countryid,stateid,cityid') {

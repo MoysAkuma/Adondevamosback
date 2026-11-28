@@ -49,6 +49,27 @@ class PlacesRepository {
     return data || [];
   }
 
+  async getCommentById(commentId) {
+    const { data, error } = await this.placesClient
+      .from('places_comments').select('*').eq('id', commentId).maybeSingle();
+    if (error) throw exceptions.internal(error.message);
+    return data;
+  }
+
+  async getCommentsByPlaceId(placeId) {
+    const { data, error } = await this.placesClient
+      .from('places_comments').select('*').eq('place_id', placeId);
+    if (error) throw exceptions.internal(error.message);
+    return data || [];
+  }
+
+  async saveComment(placeId, commentData) {
+    const { data, error } = await this.placesClient
+      .from('places_comments').insert({ ...commentData, place_id: placeId }).select('*');
+    if (error) throw exceptions.internal(error.message);
+    return data;
+  }
+
   async searchPlacesByIDs(ids, fields = 'id,name,countryid,stateid,cityid') {
     if (!Array.isArray(ids) || ids.length === 0) return [];
     const { data, error } = await this.placesClient

@@ -32,10 +32,13 @@ const repoMethods = {
   setGalleryImageCover: jest.fn(),
   updateTripCoverUrl: jest.fn(),
   updateGalleryImageMetadata: jest.fn(),
-  getCommentById: jest.fn()
+  getCommentById: jest.fn(),
+  getCommentsByTripId: jest.fn(),
+  saveComment: jest.fn()
 };
 
 const mockTripsRepoConstructor = jest.fn(() => repoMethods);
+const mockGetUserTagsByIds = jest.fn();
 const mockSearchPlacesByIDs = jest.fn();
 const mockGetUbicationNamesByIDs = jest.fn();
 const mockMapPlacesWithUbicationNames = jest.fn();
@@ -44,6 +47,10 @@ const mockSendRemovedFromTripEmail = jest.fn();
 
 jest.unstable_mockModule('../../src/repositories/trips.repository.js', () => ({
   default: mockTripsRepoConstructor
+}));
+
+jest.unstable_mockModule('../../src/repositories/users.repository.js', () => ({
+  default: jest.fn(() => ({ getUserTagsByIds: mockGetUserTagsByIds }))
 }));
 
 jest.unstable_mockModule('../../src/services/places.service.js', () => ({
@@ -79,6 +86,33 @@ const { default: tripsService } = await import('../../src/services/trips.service
 describe('trips.service', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  test('returns trip comments with their authors’ current tags', async () => {
+    repoMethods.getCommentsByTripId.mockResolvedValue([
+      { id: 'a', userid: 2 }, { id: 'b', userid: 2 }, { id: 'c', userid: 3 }
+    ]);
+    mockGetUserTagsByIds.mockResolvedValue([{ id: 2, tag: 'traveler' }, { id: 3, tag: 'friend' }]);
+
+    await expect(tripsService.getCommentsByTripId(1)).resolves.toEqual([
+      { id: 'a', userid: 2, user_tag: 'traveler' },
+      { id: 'b', userid: 2, user_tag: 'traveler' },
+      { id: 'c', userid: 3, user_tag: 'friend' }
+    ]);
+    expect(mockGetUserTagsByIds).toHaveBeenCalledWith([2, 3]);
+  });
+
+  test('saves replies only when the parent belongs to the same trip', async () => {
+    repoMethods.getTripByIdRaw.mockResolvedValue({ id: 1 });
+    repoMethods.getCommentById.mockResolvedValue({ id: 'parent', trip_id: 1 });
+    const comment = { title: 'Reply', body: 'Hello', userid: 2, answerd_to: 'parent' };
+
+    await tripsService.saveComment(1, comment);
+    expect(repoMethods.saveComment).toHaveBeenCalledWith(1, comment);
+
+    repoMethods.getCommentById.mockResolvedValue({ id: 'parent', trip_id: 3 });
+    await expect(tripsService.saveComment(1, comment)).rejects.toMatchObject({ statusCode: 404 });
+    expect(repoMethods.saveComment).toHaveBeenCalledTimes(1);
   });
 
   test('createTrip delegates to repository', async () => {

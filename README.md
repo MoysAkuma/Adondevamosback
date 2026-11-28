@@ -204,6 +204,13 @@ The Swagger interface provides detailed information about:
 - **POST** `/v1/Catalogues/:option` - Create an entity of catalogues
 - **PATCH** `/v1/Catalogues/:option/:id` - Edit an entity of catalogues
 
+### Comments
+
+Run `migrations/create_places_comments.sql` in the Supabase SQL editor before deploying place comments. Trip comments use the existing `trips.trips_comments` table.
+
+Authenticated users can create comments with `POST /v1/Trips/:id/Comments` or `POST /v1/Places/:id/Comments`. Send `title` (3–100 characters), `body` (1–500 characters), and optionally `answer_to` (the UUID of a comment on the same item). The server uses the authenticated user as the author. List comments with `GET` on the same URLs.
+Each returned comment includes `user_tag`, the author's current tag from the users table, or `null` if the author cannot be found.
+
 ## 📁 Project Structure
 
 ```

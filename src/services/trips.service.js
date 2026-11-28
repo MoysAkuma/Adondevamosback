@@ -6,6 +6,7 @@ import { clientTrips, userClient, votesClient, clientPlaces } from '../config/su
 import { mapPlacesWithUbicationNames } from '../mappers/ubication.mapper.js';
 import { sendAddedToTripEmail, sendRemovedFromTripEmail } from '../config/email.config.js';
 import exceptions from '../middleware/exceptions.middleware.js';
+import { withCommentAuthorTags } from './comment-authors.js';
 
 const tripsRepo = new TripsRepository(
   { 
@@ -638,8 +639,8 @@ const tripsService = {
 
     if (commentData.answerd_to){
       const parentComment = await tripsRepo.getCommentById(commentData.answerd_to);
-      if (!parentComment) {
-        throw exceptions.notFound('Previus comment not found');
+      if (!parentComment || Number(parentComment.trip_id) !== Number(tripId)) {
+        throw exceptions.notFound('Previous comment not found in this trip');
       }
     }
 
@@ -660,7 +661,7 @@ const tripsService = {
     return await tripsRepo.deleteComment(commentId);
   },
   async getCommentsByTripId(tripId) {
-    return await tripsRepo.getCommentsByTripId(tripId);
+    return await withCommentAuthorTags(await tripsRepo.getCommentsByTripId(tripId));
   },
 
 };

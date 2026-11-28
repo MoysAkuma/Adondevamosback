@@ -27,7 +27,9 @@ const mockTripsController = {
   uploadImages: jest.fn(),
   updateImagesMetadata: jest.fn(),
   deleteImage: jest.fn(),
-  setCoverImage: jest.fn()
+  setCoverImage: jest.fn(),
+  createComment: jest.fn(),
+  getCommentsByTripId: jest.fn()
 };
 
 jest.unstable_mockModule('express', () => ({
@@ -59,6 +61,7 @@ describe('trips.routes', () => {
   });
 
   test('registers POST endpoints', () => {
+    expect(mockRouter.post).toHaveBeenCalledWith('/Trips/:TripID/Comments', mockAuthenticate, mockTripsController.createComment);
     expect(mockRouter.post).toHaveBeenCalledWith('/Trips', mockAuthenticate, mockTripsController.createTrip);
     expect(mockRouter.post).toHaveBeenCalledWith('/Trips/Search', mockTripsController.searchTrips);
     expect(mockRouter.post).toHaveBeenCalledWith('/Trips/:TripID/Itinerary', mockAuthenticate, mockTripsController.createItinerary);

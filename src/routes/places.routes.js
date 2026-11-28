@@ -5,6 +5,9 @@ const router = express.Router();
     router.get('/Places/:PlaceID', 
         placesController.getPlaceByID);
 
+    router.get('/Places/:PlaceID/Comments', placesController.getCommentsByPlaceId);
+    router.post('/Places/:PlaceID/Comments', authenticate, placesController.createComment);
+
     router.post('/Places/Search',
         placesController.searchPlaces);
 

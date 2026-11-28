@@ -15,6 +15,15 @@ class usersRepository {
     return data;
   }
 
+  async getUserTagsByIds(ids) {
+    const { data, error } = await this.userClient
+      .from('users')
+      .select('id,tag')
+      .in('id', ids);
+    if (error) throw exceptions.internal(error.message);
+    return data;
+  }
+
   async getUserByEmail(email) {
     const { data, error } = await this.userClient
       .from('users')

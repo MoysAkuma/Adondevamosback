@@ -1,7 +1,32 @@
 import exceptions from '../middleware/exceptions.middleware.js';
 import placesService from '../services/places.service.js';
-import { getAuthenticatedUser } from '../utils/auth-user.js';
+import { getAuthenticatedUser, requireAuthenticatedUser } from '../utils/auth-user.js';
 import { createPlaceSchema, updatePlaceSchema } from '../schemas/places/place.schema.js';
+import TripModel from '../models/trip.model.js';
+
+const getCommentsByPlaceId = async (req, res, next) => {
+  try {
+    const placeId = TripModel.validateId(req.params.PlaceID);
+    const data = await placesService.getCommentsByPlaceId(placeId);
+    return res.success('Comments retrieved successfully', data);
+  } catch (error) {
+    next(error);
+  }
+};
+
+const createComment = async (req, res, next) => {
+  try {
+    const placeId = TripModel.validateId(req.params.PlaceID);
+    const { userId } = requireAuthenticatedUser(req);
+    const { title, body, answer_to } = TripModel.forCreateComment(req.body);
+    await placesService.saveComment(placeId, {
+      title, body, userid: userId, ...(answer_to ? { answerd_to: answer_to } : {})
+    });
+    return res.successNoData(201);
+  } catch (error) {
+    next(error);
+  }
+};
 /**
  *  Recibes PlaceID as param and returns place info
  */
@@ -281,6 +306,8 @@ const updateImagesMetadata = async (req, res, next) => {
 
 const placesController = {
     getPlaceByID,
+    getCommentsByPlaceId,
+    createComment,
     searchPlaces,
     searchPlacesByField,
     uploadImages,

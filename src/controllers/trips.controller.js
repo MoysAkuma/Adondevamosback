@@ -499,12 +499,11 @@ const setCoverImage = async (req, res, next) => {
 const createComment = async (req, res, next) => {
   try {
     const TripID = TripModel.validateId(req.params.TripID);
-    const validateRequest = TripModel.forCreateComment(req.body);
-    const commentData = validateRequest;
-
-    await validateTripMemberOrCreator(req, TripID);
-
-    await tripsService.saveComment(TripID, commentData);
+    const { userId } = requireAuthenticatedUser(req);
+    const { title, body, answer_to } = TripModel.forCreateComment(req.body);
+    await tripsService.saveComment(TripID, {
+      title, body, userid: userId, ...(answer_to ? { answerd_to: answer_to } : {})
+    });
 
     return res.successNoData(201);
   } catch (error) {

@@ -25,15 +25,23 @@ const repoMethods = {
   deleteGalleryImage: jest.fn(),
   resetGalleryCovers: jest.fn(),
   setGalleryImageCover: jest.fn(),
-  updatePlaceCoverUrl: jest.fn()
+  updatePlaceCoverUrl: jest.fn(),
+  getCommentById: jest.fn(),
+  getCommentsByPlaceId: jest.fn(),
+  saveComment: jest.fn()
 };
 
 const mockPlacesRepoConstructor = jest.fn(() => repoMethods);
+const mockGetUserTagsByIds = jest.fn();
 const mockGetUbicationNamesByIDs = jest.fn();
 const mockMapPlacesWithUbicationNames = jest.fn();
 
 jest.unstable_mockModule('../../src/repositories/places.repository.js', () => ({
   default: mockPlacesRepoConstructor
+}));
+
+jest.unstable_mockModule('../../src/repositories/users.repository.js', () => ({
+  default: jest.fn(() => ({ getUserTagsByIds: mockGetUserTagsByIds }))
 }));
 
 jest.unstable_mockModule('../../src/mappers/ubication.mapper.js', () => ({
@@ -49,7 +57,8 @@ jest.unstable_mockModule('../../src/services/ubication.service.js', () => ({
 jest.unstable_mockModule('../../src/config/supabase.js', () => ({
   clientPlaces: {},
   cataloguesClient: {},
-  votesClient: {}
+  votesClient: {},
+  userClient: {}
 }));
 
 const { default: placesService } = await import('../../src/services/places.service.js');
@@ -57,6 +66,49 @@ const { default: placesService } = await import('../../src/services/places.servi
 describe('places.service', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  test('returns place comments with tags and marks missing authors', async () => {
+    repoMethods.getPlaceByIdRaw.mockResolvedValue([{ id: 1 }]);
+    repoMethods.getCommentsByPlaceId.mockResolvedValue([{ id: 'a', userid: 2 }, { id: 'b', userid: 3 }]);
+    mockGetUserTagsByIds.mockResolvedValue([{ id: 2, tag: 'explorer' }]);
+
+    await expect(placesService.getCommentsByPlaceId(1)).resolves.toEqual([
+      { id: 'a', userid: 2, user_tag: 'explorer' },
+      { id: 'b', userid: 3, user_tag: null }
+    ]);
+    expect(mockGetUserTagsByIds).toHaveBeenCalledWith([2, 3]);
+  });
+
+  test('skips user lookup for empty comments and surfaces lookup failures', async () => {
+    repoMethods.getPlaceByIdRaw.mockResolvedValue([{ id: 1 }]);
+    repoMethods.getCommentsByPlaceId.mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: 'a', userid: 2 }]);
+    await expect(placesService.getCommentsByPlaceId(1)).resolves.toEqual([]);
+    expect(mockGetUserTagsByIds).not.toHaveBeenCalled();
+
+    mockGetUserTagsByIds.mockRejectedValueOnce(new Error('User lookup failed'));
+    await expect(placesService.getCommentsByPlaceId(1)).rejects.toThrow('User lookup failed');
+  });
+
+  test('saves comments and rejects replies to comments on another place', async () => {
+    repoMethods.getPlaceByIdRaw.mockResolvedValue([{ id: 1 }]);
+    repoMethods.getCommentById.mockResolvedValue({ id: 'parent', place_id: 1 });
+    const comment = { title: 'Reply', body: 'Hello', userid: 2, answerd_to: 'parent' };
+
+    await placesService.saveComment(1, comment);
+    expect(repoMethods.saveComment).toHaveBeenCalledWith(1, comment);
+
+    repoMethods.getCommentById.mockResolvedValue({ id: 'parent', place_id: 3 });
+    await expect(placesService.saveComment(1, comment)).rejects.toMatchObject({ statusCode: 404 });
+    expect(repoMethods.saveComment).toHaveBeenCalledTimes(1);
+  });
+
+  test('does not list or save comments for a missing place', async () => {
+    repoMethods.getPlaceByIdRaw.mockResolvedValue([]);
+    await expect(placesService.getCommentsByPlaceId(1)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(placesService.saveComment(1, { title: 'Hi', body: 'Hi' })).rejects.toMatchObject({ statusCode: 404 });
+    expect(repoMethods.getCommentsByPlaceId).not.toHaveBeenCalled();
+    expect(repoMethods.saveComment).not.toHaveBeenCalled();
   });
 
   test('createPlace delegates to repository', async () => {

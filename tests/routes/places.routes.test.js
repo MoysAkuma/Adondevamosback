@@ -18,7 +18,9 @@ const mockController = {
   addFacilities: jest.fn(),
   getNewPlaces: jest.fn(),
   deleteImage: jest.fn(),
-  setCoverImage: jest.fn()
+  setCoverImage: jest.fn(),
+  createComment: jest.fn(),
+  getCommentsByPlaceId: jest.fn()
 };
 
 const mockAuthenticate = jest.fn();
@@ -47,12 +49,14 @@ describe('places.routes', () => {
   });
 
   test('registers GET endpoints with expected handlers', () => {
+    expect(mockRouter.get).toHaveBeenCalledWith('/Places/:PlaceID/Comments', mockController.getCommentsByPlaceId);
     expect(mockRouter.get).toHaveBeenCalledWith('/Places/:PlaceID', mockController.getPlaceByID);
     expect(mockRouter.get).toHaveBeenCalledWith('/Places/Search/:field/:name', mockController.searchPlacesByField);
     expect(mockRouter.get).toHaveBeenCalledWith('/Places/lasted/:limit?', mockController.getNewPlaces);
   });
 
   test('registers POST endpoints with expected middleware chain', () => {
+    expect(mockRouter.post).toHaveBeenCalledWith('/Places/:PlaceID/Comments', mockAuthenticate, mockController.createComment);
     expect(mockRouter.post).toHaveBeenCalledWith('/Places/Search', mockController.searchPlaces);
     expect(mockRouter.post).toHaveBeenCalledWith('/Places/:PlaceID/Images', mockAuthenticate, mockController.uploadImages);
     expect(mockRouter.post).toHaveBeenCalledWith('/Places', mockAuthenticate, mockController.createPlace);
