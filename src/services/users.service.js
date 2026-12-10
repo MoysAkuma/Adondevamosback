@@ -317,20 +317,15 @@ const usersService = {
       const userWithUbicationNames = await withUbicationNames(user);
 
       // Get trips created by user using owner-specific query path
-      const tripsResult = await tripsService.getTripsByOwner(normalizedUserId, 1, 100);
-      const createdTrips = (tripsResult?.data ?? [])
-        .sort((a, b) => new Date(b.initialdate) - new Date(a.initialdate));
+      const createdTrips = await tripsService.getTripsByOwner(normalizedUserId, 1, 3);
 
       // Get trips where user is member (from trips_members by userid)
-      const memberTripsResult = await tripsService.searchTrips(
+      const { data: memberTrips } = await tripsService.searchTrips(
         { membertrips: true },
         normalizedUserId,
         1,
-        100
+        3
       );
-      const memberTrips = (memberTripsResult?.data ?? [])
-        .sort((a, b) => new Date(b.initialdate) - new Date(a.initialdate));
-
       // Get vote counts
       const tripVotesCount = await votesRepositoryInstance.countVotesByUserId(normalizedUserId, 'trips');
       const placeVotesCount = await votesRepositoryInstance.countVotesByUserId(normalizedUserId, 'places');

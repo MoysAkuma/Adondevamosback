@@ -39,6 +39,7 @@ const mockVotesRepositoryCtor = jest.fn(() => votesRepo);
 const mockGetUbicationNamesByIDs = jest.fn();
 const mockMatchUbicationNames = jest.fn();
 const mockSearchTrips = jest.fn();
+const mockGetTripsByOwner = jest.fn();
 
 const mockSendPasswordResetLinkEmail = jest.fn();
 const mockSendEmailConfirmationEmail = jest.fn();
@@ -72,6 +73,7 @@ jest.unstable_mockModule('../../src/mappers/ubication.mapper.js', () => ({
 jest.unstable_mockModule('../../src/services/trips.service.js', () => ({
   default: {
     searchTrips: mockSearchTrips,
+    getTripsByOwner: mockGetTripsByOwner,
     getTripById: jest.fn()
   }
 }));
@@ -124,6 +126,25 @@ describe('users.service', () => {
     const result = await usersService.getUserById(1);
 
     expect(result[0].id).toBe(1);
+  });
+
+  test.each([
+    [[], []],
+    [[{ id: 1 }], [{ id: 2 }]]
+  ])('getProfileData returns trip arrays', async (createdTrips, memberTrips) => {
+    usersRepo.getUserById.mockResolvedValue([{ id: 1 }]);
+    mockGetUbicationNamesByIDs.mockResolvedValue({});
+    mockMatchUbicationNames.mockReturnValue({ data: [{ id: 1 }] });
+    mockGetTripsByOwner.mockResolvedValue(createdTrips);
+    mockSearchTrips.mockResolvedValue({ data: memberTrips });
+    votesRepo.countVotesByUserId.mockResolvedValue(0);
+    votesRepo.getVotedTripsByUserId.mockResolvedValue([]);
+
+    const profile = await usersService.getProfileData(1);
+
+    expect(profile.createdTrips).toEqual(createdTrips);
+    expect(profile.memberTrips).toEqual(memberTrips);
+    expect(profile.votedTrips).toEqual([]);
   });
 
   test('createUser throws conflict when email already exists', async () => {

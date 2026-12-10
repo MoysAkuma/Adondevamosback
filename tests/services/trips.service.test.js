@@ -17,6 +17,7 @@ const repoMethods = {
   getVotesSummaryByTripId: jest.fn(),
   getUserVoteByTripIdAndUserId: jest.fn(),
   getTripImages: jest.fn(),
+  getGalleryImagesByTripIds: jest.fn(),
   searchTrips: jest.fn(),
   searchItineraryByTripIDs: jest.fn(),
   getNewsTrips: jest.fn(),
@@ -86,6 +87,30 @@ const { default: tripsService } = await import('../../src/services/trips.service
 describe('trips.service', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  test('searchTrips enriches repository trip arrays', async () => {
+    repoMethods.searchTrips.mockResolvedValue([{ id: 1, ownerid: 2 }]);
+    repoMethods.getUsersByIds.mockResolvedValue([{ id: 2, name: 'Owner' }]);
+    repoMethods.getGalleryImagesByTripIds.mockResolvedValue([
+      { id: 3, tripid: 1, completeurl: 'image', iscover: true }
+    ]);
+
+    await expect(tripsService.searchTrips({ membertrips: true }, 4, 1, 3)).resolves.toEqual({
+      data: [{
+        id: 1,
+        ownerid: 2,
+        owner: { id: 2, name: 'Owner' },
+        gallery: [{ id: 3, completeurl: 'image', iscover: true }]
+      }]
+    });
+  });
+
+  test('searchTrips returns an empty array when no trips match', async () => {
+    repoMethods.searchTrips.mockResolvedValue([]);
+
+    await expect(tripsService.searchTrips()).resolves.toEqual({ data: [] });
+    expect(repoMethods.getGalleryImagesByTripIds).not.toHaveBeenCalled();
   });
 
   test('returns trip comments with their authors’ current tags', async () => {

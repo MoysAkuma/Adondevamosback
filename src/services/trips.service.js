@@ -343,15 +343,14 @@ const tripsService = {
     const foundedTrips = await tripsRepo.searchTrips(filters, 
       'id,name,description,initialdate,finaldate,isinternational,ownerid', userId, page, limit);
 
-    if (!Array.isArray(foundedTrips.data) || foundedTrips.data.length === 0) {
+    if (foundedTrips.length === 0) {
       return {
-        data: [],
-        pagination: foundedTrips.pagination
+        data: []
       };
     }
 
     //get owners info
-    const ownerIds = [...new Set(foundedTrips.data.map(trip => trip.ownerid).filter(Boolean))];
+    const ownerIds = [...new Set(foundedTrips.map(trip => trip.ownerid).filter(Boolean))];
 
     let ownersInfo = [];
     if (ownerIds.length > 0) {
@@ -361,14 +360,14 @@ const tripsService = {
     const ownerMap = new Map(ownersInfo.map(o => [o.id, o]));
 
     //get one gallery image per trip (cover first)
-    const galleryImages = await tripsRepo.getGalleryImagesByTripIds(foundedTrips.data.map(trip => trip.id));
+    const galleryImages = await tripsRepo.getGalleryImagesByTripIds(foundedTrips.map(trip => trip.id));
     const coverByTripId = new Map();
     for (const image of galleryImages) {
       if (!coverByTripId.has(image.tripid)) coverByTripId.set(image.tripid, image);
     }
 
     //attach owner info and cover image to trips
-    const tripsWithOwners = foundedTrips.data.map(trip => {
+    const tripsWithOwners = foundedTrips.map(trip => {
       const image = coverByTripId.get(trip.id);
       return {
         ...trip,
@@ -378,8 +377,7 @@ const tripsService = {
     });
     
     return { 
-      data: tripsWithOwners,
-      pagination: foundedTrips.pagination
+      data: tripsWithOwners
     };
   },
 
