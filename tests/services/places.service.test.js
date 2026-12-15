@@ -93,7 +93,7 @@ describe('places.service', () => {
   test('saves comments and rejects replies to comments on another place', async () => {
     repoMethods.getPlaceByIdRaw.mockResolvedValue([{ id: 1 }]);
     repoMethods.getCommentById.mockResolvedValue({ id: 'parent', place_id: 1 });
-    const comment = { title: 'Reply', body: 'Hello', userid: 2, answerd_to: 'parent' };
+    const comment = { title: 'Reply', body: 'Hello', userid: 2, answered_to: 'parent' };
 
     await placesService.saveComment(1, comment);
     expect(repoMethods.saveComment).toHaveBeenCalledWith(1, comment);

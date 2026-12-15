@@ -292,7 +292,7 @@ export const TripsCommentsTable = {
       default: 'now()',
       nullable: false
     },
-    answerd_to: {
+    answered_to: {
       type: 'uuid',
       nullable: true,
       foreignKey: {

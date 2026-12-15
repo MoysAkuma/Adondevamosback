@@ -87,8 +87,8 @@ const placesService = {
 
   async saveComment(placeId, commentData) {
     await ensurePlaceExists(placeId);
-    if (commentData.answerd_to) {
-      const parent = await placesRepo.getCommentById(commentData.answerd_to);
+    if (commentData.answered_to) {
+      const parent = await placesRepo.getCommentById(commentData.answered_to);
       if (!parent || Number(parent.place_id) !== Number(placeId)) {
         throw exceptions.notFound('Previous comment not found in this place');
       }

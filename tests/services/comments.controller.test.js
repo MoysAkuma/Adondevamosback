@@ -32,7 +32,7 @@ describe.each([
   test('uses the authenticated author and maps the reply to the database field', async () => {
     await createComment(req, res, next);
     expect(service.saveComment).toHaveBeenCalledWith(7, {
-      title: 'Test', body: 'Hello', userid: 12, answerd_to: parentId
+      title: 'Test', body: 'Hello', userid: 12, answered_to: parentId
     });
     expect(res.successNoData).toHaveBeenCalledWith(201);
     expect(next).not.toHaveBeenCalled();

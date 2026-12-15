@@ -130,7 +130,7 @@ describe('trips.service', () => {
   test('saves replies only when the parent belongs to the same trip', async () => {
     repoMethods.getTripByIdRaw.mockResolvedValue({ id: 1 });
     repoMethods.getCommentById.mockResolvedValue({ id: 'parent', trip_id: 1 });
-    const comment = { title: 'Reply', body: 'Hello', userid: 2, answerd_to: 'parent' };
+    const comment = { title: 'Reply', body: 'Hello', userid: 2, answered_to: 'parent' };
 
     await tripsService.saveComment(1, comment);
     expect(repoMethods.saveComment).toHaveBeenCalledWith(1, comment);

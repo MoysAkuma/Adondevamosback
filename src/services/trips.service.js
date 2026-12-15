@@ -635,8 +635,8 @@ const tripsService = {
       throw exceptions.notFound('Trip not found');
     }
 
-    if (commentData.answerd_to){
-      const parentComment = await tripsRepo.getCommentById(commentData.answerd_to);
+    if (commentData.answered_to){
+      const parentComment = await tripsRepo.getCommentById(commentData.answered_to);
       if (!parentComment || Number(parentComment.trip_id) !== Number(tripId)) {
         throw exceptions.notFound('Previous comment not found in this trip');
       }

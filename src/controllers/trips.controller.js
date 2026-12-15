@@ -502,7 +502,7 @@ const createComment = async (req, res, next) => {
     const { userId } = requireAuthenticatedUser(req);
     const { title, body, answer_to } = TripModel.forCreateComment(req.body);
     await tripsService.saveComment(TripID, {
-      title, body, userid: userId, ...(answer_to ? { answerd_to: answer_to } : {})
+      title, body, userid: userId, ...(answer_to ? { answered_to: answer_to } : {})
     });
 
     return res.successNoData(201);
